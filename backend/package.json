@@ -1,0 +1,19 @@
+{
+  "name": "opcua-web-backend",
+  "version": "1.0.0",
+  "description": "OPC UA klient + Express + WebSocket pro dashboard stroje",
+  "private": true,
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch-path=src --watch-path=config.js src/index.js",
+    "verify": "node scripts/verify.js"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "express": "^4.21.2",
+    "node-opcua-certificate-manager": "^2.162.0",
+    "node-opcua-client": "2.163.1",
+    "ws": "^8.18.0"
+  }
+}
