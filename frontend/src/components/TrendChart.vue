@@ -57,6 +57,33 @@ function roundTo(value, step, fn) {
     return Number((fn(value / step) * step).toFixed(10));
 }
 
+/**
+ * Měřítko osy Y podle dat v okně: rezerva 20 %, zaokrouhleno na „hezký“ krok
+ * a omezeno rozsahem EURange. Min, max i interval počítáme sami, aby popisky
+ * vždy ležely na celých krocích a nepřekrývaly se.
+ */
+function yScale(q, ...series) {
+    const { low, high } = q.range;
+    let dMin = Infinity;
+    let dMax = -Infinity;
+    for (const data of series) {
+        for (const [, v] of data) {
+            if (v === null || v === undefined) continue;
+            if (v < dMin) dMin = v;
+            if (v > dMax) dMax = v;
+        }
+    }
+    if (dMin === Infinity) return { min: low, max: high, interval: niceStep(high - low) };
+
+    const span = Math.max(dMax - dMin, (high - low) * 0.04);
+    const step = niceStep(span * 1.4);
+    return {
+        min: Math.max(low, roundTo(dMin - span * 0.2, step, Math.floor)),
+        max: Math.min(high, roundTo(dMax + span * 0.2, step, Math.ceil)),
+        interval: step
+    };
+}
+
 /** Data série; při živém spojení se poslední hodnota protáhne do „teď“. */
 function seriesData(tag, now) {
     const src = store.history[tag] ?? [];
@@ -78,8 +105,8 @@ function fullOption(q, now) {
     const mono = cssVar("--font-mono").replace(/"/g, "'");
     const sans = cssVar("--font-sans");
     const unit = q.unit?.symbol ?? "";
-    const { low, high } = q.range;
-    const minSpan = (high - low) * 0.04;
+    const pvData = seriesData(q.pv, now);
+    const spData = seriesData(q.sp, now);
 
     return {
         animation: false,
@@ -122,17 +149,7 @@ function fullOption(q, now) {
         },
         yAxis: {
             type: "value",
-            // Automatické měřítko podle dat s rezervou, omezené rozsahem EURange
-            // (zaokrouhleno na „hezký“ krok, ať popisky os nejsou 57,13)
-            min: (v) => {
-                const span = Math.max(v.max - v.min, minSpan);
-                return Math.max(low, roundTo(v.min - span * 0.2, niceStep(span), Math.floor));
-            },
-            max: (v) => {
-                const span = Math.max(v.max - v.min, minSpan);
-                return Math.min(high, roundTo(v.max + span * 0.2, niceStep(span), Math.ceil));
-            },
-            splitNumber: 4,
+            ...yScale(q, pvData, spData),
             axisLine: { show: false },
             axisTick: { show: false },
             splitLine: { lineStyle: { color: grid } },
@@ -169,7 +186,7 @@ function fullOption(q, now) {
                     }
                 },
                 emphasis: { disabled: true },
-                data: seriesData(q.pv, now)
+                data: pvData
             },
             {
                 id: "sp",
@@ -183,7 +200,7 @@ function fullOption(q, now) {
                 lineStyle: { color, width: 1.5, type: [6, 4], opacity: 0.9 },
                 itemStyle: { color },
                 emphasis: { disabled: true },
-                data: seriesData(q.sp, now)
+                data: spData
             }
         ]
     };
@@ -199,12 +216,15 @@ function render(full = false) {
     if (full) {
         chart.setOption(fullOption(q, now), { notMerge: true });
     } else {
+        const pvData = seriesData(q.pv, now);
+        const spData = seriesData(q.sp, now);
         chart.setOption(
             {
                 xAxis: { min: now - store.historyDurationMs, max: now },
+                yAxis: yScale(q, pvData, spData),
                 series: [
-                    { id: "pv", data: seriesData(q.pv, now) },
-                    { id: "sp", data: seriesData(q.sp, now) }
+                    { id: "pv", data: pvData },
+                    { id: "sp", data: spData }
                 ]
             },
             { lazyUpdate: true }
