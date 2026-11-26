@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="cs" data-theme="dark">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="color-scheme" content="dark light" />
+        <title>Machine Dashboard</title>
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <script>
+            // Motiv nastavit ještě před vykreslením – žádné probliknutí
+            (function () {
+                // Priorita: ?theme=light|dark v URL (např. nástěnný displej) > localStorage > tmavý
+                var t = "dark";
+                try {
+                    var param = new URLSearchParams(location.search).get("theme");
+                    var saved = localStorage.getItem("theme");
+                    if (param === "light" || param === "dark") {
+                        t = param;
+                        localStorage.setItem("theme", t);
+                    } else if (saved === "light" || saved === "dark") {
+                        t = saved;
+                    }
+                } catch (e) {}
+                document.documentElement.setAttribute("data-theme", t);
+            })();
+        </script>
+    </head>
+    <body>
+        <div id="app"></div>
+        <script type="module" src="/src/main.js"></script>
+    </body>
+</html>
